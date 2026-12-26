@@ -79,6 +79,13 @@ h2+.card{margin-top:10px}
 .seg{display:grid;grid-template-columns:repeat(4,auto);background:var(--up);border-radius:10px;padding:2px}
 .seg button{border-radius:8px;font-size:15px;min-height:40px}
 .seg button[aria-pressed=true]{background:#636366;font-weight:600}
+.pk{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pk button{border-radius:16px;background:var(--up);padding:14px;min-height:148px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.pk .nm{margin-top:12px;font-size:15px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pk b{font-size:20px;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}.pk b.l{font-size:16px}
+.pk .track{width:100%;margin-top:auto}
+.pk .new{background:none;border:1.5px dashed var(--up3);color:var(--blue);align-items:center;justify-content:center;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .pill{border-radius:22px;background:var(--up2);color:var(--blue);padding:0 13px;font-size:16px}
 .pill.go{background:#0a6fe0;color:#fff;font-weight:600}
@@ -223,6 +230,7 @@ const effect=i=>i.t==='gasto'?-i.a:i.t==='ingreso'||i.t==='ajuste'||i.t==='inici
 const total=(l,f)=>l.reduce((s,i)=>s+f(i),0);
 const ofType=(l,t)=>total(l,i=>i.t===t?i.a:0);
 const inBucket=(l,b)=>total(l,i=>(!b||i.b===b)?(i.t==='apartar'?i.a:i.t==='sacar'?-i.a:0):0);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const buckets=()=>Object.entries(docs.config?.buckets||{}).filter(([,b])=>b&&!b.x).map(([id,b])=>({id,...b})).sort((a,b)=>(a.o||0)-(b.o||0));
 
 /* ---- guardar ---- */
@@ -252,14 +260,14 @@ function render(){
   document.querySelectorAll('[data-month]').forEach(e=>e.innerHTML=`<button data-go="-1" aria-label="Mes anterior" ${month<=first?'disabled':''}>${svg('M15 5l-7 7 7 7')}</button><h2>${mName(month)}</h2><button data-go="1" aria-label="Mes siguiente" ${month>=cur?'disabled':''}>${svg('M9 5l7 7-7 7')}</button>`);
   const txt=money(now),ck=docs.config.check;
   $('hero').className='card pad';$('hero').innerHTML=`<p class="dim">Tienes ahora</p><p class="big ${txt.length>13?'s':txt.length>10?'m':''}">${txt}</p>`+
-    (kept?`<p class="split"><span>${money(free)} <span class="dim">libre</span></span><span class="save">${money(kept)} <span class="dim">apartado</span></span></p>`:'')+
-    (now<0?'<p class="err small" style="margin-top:10px">La cuenta da negativa: falta anotar un ingreso o sobra un gasto.</p>':free<0?'<p class="err small" style="margin-top:10px">Estás gastando de lo que tenías apartado.</p>':'')+
+    (kept?`<p class="split"><span>${money(free)} <span class="dim">libre</span></span><span class="save">${money(kept)} <span class="dim">en bolsillos</span></span></p>`:'')+
+    (now<0?'<p class="err small" style="margin-top:10px">La cuenta da negativa: falta anotar un ingreso o sobra un gasto.</p>':free<0?'<p class="err small" style="margin-top:10px">Estás gastando de lo que tienes en tus bolsillos.</p>':'')+
     `<button class="link" data-check><span>¿Coincide con tu plata real?${ck?`<span class="small" style="display:block">Última revisión: ${dName(ck).toLowerCase()}</span>`:''}</span></button>`;
   const ms=all.filter(i=>i.d.startsWith(month)),g=ofType(ms,'ingreso'),s=ofType(ms,'gasto'),aj=ofType(ms,'ajuste'),ap=inBucket(ms),ini=ofType(ms,'inicial');
   const before=total(all.filter(i=>i.d.slice(0,7)<month),effect),left=g-s,base=Math.max(g,s+Math.max(ap,0),1);
   $('sum').innerHTML=`<div class="card pad"><div class="pair"><div><span class="dim">Ingresos</span><b class="in">${money(g)}</b></div><div><span class="dim">Gastos</span><b class="out">${money(s)}</b></div></div>
     <div class="bar" aria-hidden="true"><i style="width:${s/base*100}%;background:var(--out)"></i><i style="width:${Math.max(ap,0)/base*100}%;background:var(--save)"></i><i style="width:${Math.max(g-s-Math.max(ap,0),0)/base*100}%;background:var(--in)"></i></div>
-    <p>${!g&&!s?'<span class="dim">Aún no hay movimientos este mes.</span>':left>=0?`Te quedan <b style="display:inline;font-size:inherit">${money(left)}</b> de tus ingresos.`:`Tus gastos superan tus ingresos por <b style="display:inline;font-size:inherit">${money(-left)}</b>.`}${ap>0?` <span class="save">Apartaste ${money(ap)}.</span>`:''}</p></div>`;
+    <p>${!g&&!s?'<span class="dim">Aún no hay movimientos este mes.</span>':left>=0?`Te quedan <b style="display:inline;font-size:inherit">${money(left)}</b> de tus ingresos.`:`Tus gastos superan tus ingresos por <b style="display:inline;font-size:inherit">${money(-left)}</b>.`}${ap>0?` <span class="save">Guardaste ${money(ap)} en bolsillos.</span>`:''}</p></div>`;
   const line=(n,v,c='')=>`<div class="row"><span>${n}</span><span class="${c}">${v}</span></div>`;
   $('why').innerHTML=`<h2>De dónde sale tu saldo</h2><div class="card">`+(before||!ini?line('Empezaste el mes con',money(before)):'')+(ini?line('Saldo inicial que pusiste',money(ini)):'')+line('Ingresos','+'+money(g),'in')+line('Gastos','−'+money(s),'out')+(aj?line('Ajustes al cuadrar',(aj>0?'+':'')+money(aj)):'')+`<div class="row t"><span>${month===cur?'Tienes ahora':'Terminaste el mes con'}</span><span>${money(before+ini+g-s+aj)}</span></div></div>`;
   $('last').innerHTML=ms.length?`<div class="hd"><h2>Registro</h2><button data-tab="movs" style="color:var(--blue)">Ver todo</button></div><div class="card">${ms.slice(0,5).map(mvRow).join('')}</div>`:'';
@@ -272,7 +280,7 @@ function render(){
 }
 function mvTitle(i){
   const bn=Object.fromEntries(Object.entries(docs.config?.buckets||{}).map(([k,b])=>[k,b.name]));
-  return i.t==='gasto'||i.t==='ingreso'?i.c||'Otros':i.t==='apartar'?'Apartado para '+(bn[i.b]||'ahorro'):i.t==='sacar'?'Sacado de '+(bn[i.b]||'ahorro'):NAME[i.t];
+  return i.t==='gasto'||i.t==='ingreso'?i.c||'Otros':i.t==='apartar'?'Guardado en '+(bn[i.b]||'ahorro'):i.t==='sacar'?'Sacado de '+(bn[i.b]||'ahorro'):NAME[i.t];
 }
 function mvRow(i){
     const e=effect(i),cl=i.t==='ingreso'?'in':i.t==='apartar'||i.t==='sacar'?'save':'';
@@ -280,64 +288,82 @@ function mvRow(i){
 }
 function renderList(ms=items().filter(i=>i.d.startsWith(month))){
   $('filt').innerHTML=[['todo','Todo'],['ingreso','Ingresos'],['gasto','Gastos'],['ahorro','Ahorro']].map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===filter}">${n}</button>`).join('');
-  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),q=norm($('q').value.trim());
+  const q=norm($('q').value.trim());
   const l=ms.filter(i=>(filter==='todo'||i.t===filter||filter==='ahorro'&&(i.t==='apartar'||i.t==='sacar'))&&(!q||norm(mvTitle(i)+' '+(i.n||'')+' '+i.a+' '+nf.format(i.a)).includes(q)));
   const days={};l.forEach(i=>(days[i.d]??=[]).push(i));
   $('list').innerHTML=(filter==='ahorro'?`<div class="card pad pair"><div><span class="dim small">Ahorraste este mes</span><b class="save">${money(inBucket(ms))}</b></div><div><span class="dim small">Tienes ahorrado</span><b>${money(inBucket(items()))}</b></div></div>`:'')+(Object.entries(days).map(([d,g])=>`<p class="day">${dName(d)}</p><div class="card">`+g.map(mvRow).join('')+'</div>').join('')||`<p class="dim">${q?'Nada coincide con esa búsqueda.':'No hay '+{todo:'movimientos',ingreso:'ingresos',gasto:'gastos',ahorro:'ahorros'}[filter]+' este mes.'}</p>`);
 }
-function renderSave(all,ms,g,free){
-  const kept=inBucket(all),t=money(kept),bs=buckets(),sum=bs.reduce((s,b)=>s+(b.pct||0),0);
-  $('save').innerHTML=`<div class="card pad"><p class="dim">Tienes ahorrado</p><p class="big ${t.length>10?'m':''}">${t}</p><p class="dim small" style="margin-top:8px">Sigue siendo tu plata y sigue en tu total. Te quedan ${money(free)} libres.</p></div>
-  <div class="hd" style="margin-top:24px;align-items:center"><h2>Mis apartados</h2><button data-bucket="" style="color:var(--blue)">Agregar</button></div>`+
-  bs.map(b=>{
-    const goal=Math.round(g*(b.pct||0)/100),done=inBucket(ms,b.id),miss=Math.min(goal-done,Math.max(free,0)),has=inBucket(all,b.id),id=esc(b.id);
-    return`<div class="card pad" style="margin-top:12px"><div class="hd" style="align-items:center"><span style="font-weight:600">${esc(b.name)}</span><button data-bucket="${id}" aria-label="Editar ${esc(b.name)}" style="color:var(--blue);margin:-10px 0">Editar</button></div>
-    <p style="font-size:28px;font-weight:600;letter-spacing:-.02em">${money(has)}</p>${b.meta?`<div class="track" style="height:8px;border-radius:4px;margin:8px 0"><i style="width:${Math.min(100,Math.max(0,has/b.meta*100))}%;background:var(--save)"></i></div><p class="dim small">${has>=b.meta?`Meta de ${money(b.meta)} cumplida.`:`Meta: ${money(b.meta)}. Te faltan ${money(b.meta-has)}.`}</p>`:''}
-    <p class="dim small">${b.pct?`${b.pct}% de tus ingresos. En ${asDate(month).toLocaleDateString('es-CO',{month:'long'})}: ${money(done)} de ${money(goal)}.`:'Sin porcentaje fijo.'}</p>
-    <div class="chips">${miss>0?`<button class="pill go" data-put="${id}" data-a="${miss}">Ahorrar ${money(miss)}</button>`:`<button class="pill" data-put="${id}">Ahorrar</button>`}<button class="pill" data-take="${id}">Sacar</button></div></div>`}).join('')+
-  (bs.length?`<p class="dim small" style="margin:14px 16px 0">Entre todos apartas el ${sum}% de tus ingresos. El ${100-sum}% queda libre.</p>`:'<p class="dim" style="margin-top:12px">Agrega un apartado para empezar a ahorrar.</p>');
+const BC=['#0a6fe0','#1f8f43','#d9730d','#8e5bd6','#c93a9b','#0f8a80','#e0315a','#a87b00'];
+const bIcon=id=>`<span class="ic" style="background:${BC[Math.max(buckets().findIndex(b=>b.id===id),0)%BC.length]}">${svg(PIC.apartar[0])}</span>`;
+const meter=(has,meta)=>`<div class="track" style="height:6px;border-radius:3px"><i style="width:${Math.min(100,Math.max(0,has/meta*100))}%;background:var(--save)"></i></div>`;
+function renderSave(all){
+  $('save').innerHTML='<div class="pk">'+buckets().map(b=>{
+    const has=inBucket(all,b.id),t=money(has);
+    return`<button data-pocket="${esc(b.id)}">${bIcon(b.id)}<span class="nm">${esc(b.name)}</span><b class="${t.length>11?'l':''}">${t}</b>${b.meta?meter(has,b.meta):''}</button>`}).join('')+
+  '<button class="new" data-bucket="">+ Crear bolsillo</button></div>';
 }
 
 /* ---- formularios ---- */
 const amount=(l,v)=>`<div><label for="a">${l}</label><div class="money"><span>$</span><input id="a" inputmode="numeric" autocomplete="off" placeholder="0" value="${v?nf.format(v):''}"><button type="button" data-zeros="a" aria-label="Agregar tres ceros">000</button></div></div>`;
-const bChips=(sel,at)=>buckets().length>1?`<div class="chips">${buckets().map(b=>`<button type="button" class="pill${b.id===sel?' go':''}" data-${at}="${esc(b.id)}" aria-pressed="${b.id===sel}">${esc(b.name)}</button>`).join('')}</div>`:'';
+const bChips=(sel,at)=>buckets().length?`<div class="chips">${buckets().map(b=>`<button type="button" class="pill${b.id===sel?' go':''}" data-${at}="${esc(b.id)}" aria-pressed="${b.id===sel}">${esc(b.name)}</button>`).join('')}</div>`:'';
 const freeNow=(l=items())=>total(l,effect)-inBucket(l);
 const head=(t,ok='Guardar')=>`<div class="top"><button type="button" data-close>Cancelar</button><b id="dT">${esc(t)}</b><button class="ok" id="ok">${ok}</button></div>`;
 function open(st){
-  if(st.k==='mov'&&st.t==='apartar'&&!st.b){if(!buckets().length)return open({k:'bucket',n:'Ahorro'});st.b=buckets()[0].id}
+  if(st.k==='mov'&&st.t==='apartar'&&!st.b){if(!buckets().length)return open({k:'bucket',n:'Ahorro'});if(buckets().length===1)st.b=buckets()[0].id}
   F={id:newId(),d:today(),...st};
-  if(F.k==='mov'&&F.t==='ingreso'&&!F.doc)F.sb??=buckets()[0]?.id;
+  if(F.k==='mov'&&F.t==='ingreso'&&!F.doc){F.sv=buckets().length>0;if(buckets().length===1)F.sb=buckets()[0].id}
   const k=F.k;let h='';
   if(k==='mov'){
     const own=F.t==='ingreso'||F.t==='gasto';
-    h=head((F.doc?'Editar ':'')+(F.doc?NAME[F.t].toLowerCase():F.t==='apartar'?'Destinar a ahorros':F.t==='sacar'?'Sacar de ahorros':NAME[F.t]))+
+    h=head((F.doc?'Editar ':'')+(F.doc?NAME[F.t].toLowerCase():F.t==='apartar'?'Guardar en bolsillo':F.t==='sacar'?'Sacar del bolsillo':NAME[F.t]))+
       amount(F.t==='ajuste'?(F.a<0?'Faltaba':'Sobraba'):'Monto',Math.abs(F.a||0))+
-      (F.b?(!F.doc&&F.t==='apartar'?`<p class="dim">Tienes ${money(freeNow())} libres para apartar.</p>`+(buckets().length>1?`<div><p class="lb">¿Para qué?</p>${bChips(F.b,'pb')}</div>`:''):`<p class="dim">${esc(docs.config.buckets[F.b]?.name)}</p>`):'')+
-      (F.sb?`<div class="card"><label class="sw" for="svOn"><span>Destinar una parte a ahorros</span><input type="checkbox" role="switch" id="svOn"></label><div id="svBox" hidden><div class="money"><span>$</span><input id="sv" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Cuánto va para ahorros"></div>${bChips(F.sb,'sb')}<p class="dim small" id="svTx"></p></div></div>`:'')+
+      (F.t==='apartar'?(F.doc?'':`<p class="dim">Tienes ${money(freeNow())} libres para guardar.</p>`)+`<div><p class="lb">¿En cuál bolsillo?</p>${bChips(F.b,'pb')}</div>`:F.b?`<p class="dim">${esc(docs.config.buckets[F.b]?.name)}</p>`:'')+
+      (F.sv?`<div class="card"><label class="sw" for="svOn"><span>Guardar una parte en un bolsillo</span><input type="checkbox" role="switch" id="svOn"></label><div id="svBox" hidden><div class="money"><span>$</span><input id="sv" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Cuánto va para el bolsillo"></div><p class="dim small">¿En cuál bolsillo?</p>${bChips(F.sb,'sb')}<p class="dim small" id="svTx"></p></div></div>`:'')+
       `<div><label for="n">${F.t==='gasto'?'Motivo del gasto':F.t==='ingreso'?'Motivo del ingreso':'Explicación'}</label><textarea class="field" id="n" rows="3" maxlength="300" placeholder="${F.t==='ingreso'?'Ej.: trabajo para un cliente, segunda cuota':F.t==='gasto'?'Ej.: mercado de la semana y aseo':'Opcional'}">${esc(F.n)}</textarea></div>`+
       (own?`<div><p class="lb">Categoría</p><div class="card pick">${CATS[F.t].map(c=>`<button type="button" data-c="${c}" style="--c:${PIC[c][1]}" aria-pressed="${c===F.c}">${icon(c)}${c}</button>`).join('')}</div></div>`:'')+
       `<div><label for="d">Fecha</label><input class="field" type="date" id="d" max="${today()}" min="${docs.config.inicial.d}" value="${F.d}"></div>`+
       (F.doc?`<button type="button" class="btn out" data-del>Eliminar</button>`:'');
   }else if(k==='inicial')h=head('Saldo inicial')+amount('Con cuánta plata empezaste',F.a)+'<p class="dim">Si lo cambias, tu saldo de ahora cambia en la misma cantidad.</p>';
   else if(k==='check')h=head('Cuadrar','Listo')+amount('Cuenta tu plata real, con ahorros incluidos',F.a)+'<div id="diff" aria-live="polite"></div>';
-  else if(k==='bucket')h=head(F.b?'Editar apartado':'Nuevo apartado')+`<div><label for="n">Nombre</label><input class="field" id="n" maxlength="40" autocomplete="off" placeholder="Impuestos, vacaciones…" value="${esc(F.n)}"></div>
-    <div><label for="p">Porcentaje de cada ingreso</label><div class="money"><input id="p" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(F.p??10)}"><span>%</span></div><div class="chips" style="margin-top:12px">${[0,5,10,15,20,30].map(v=>`<button type="button" class="pill" data-pc="${v}">${v}%</button>`).join('')}</div><p class="dim small" id="pTx" aria-live="polite" style="margin:12px 16px 0"></p></div>
-    <div><label for="mt">Meta (opcional)</label><div class="money"><span>$</span><input id="mt" inputmode="numeric" autocomplete="off" placeholder="0" value="${F.mt?nf.format(F.mt):''}"></div></div>`+(F.b?'<button type="button" class="btn out" data-delb>Eliminar apartado</button>':'');
+  else if(k==='pocket'){
+    const all=items(),b=buckets().find(b=>b.id===F.b),has=inBucket(all,F.b),cur=today().slice(0,7),ms=all.filter(i=>i.d.startsWith(cur)),l=all.filter(i=>i.b===F.b),id=esc(F.b);
+    const goal=Math.round(ofType(ms,'ingreso')*(b.pct||0)/100),miss=Math.min(goal-inBucket(ms,F.b),Math.max(freeNow(all),0));
+    h=`<div class="top"><button type="button" data-close>Cerrar</button><b id="dT">Bolsillo</b><button type="button" class="ok" data-bucket="${id}">Editar</button></div>
+    <div style="text-align:center"><div style="display:flex;justify-content:center">${bIcon(F.b)}</div><p style="margin-top:10px;overflow-wrap:anywhere">${esc(b.name)}</p><p class="big m">${money(has)}</p></div>
+    ${b.meta?`<div>${meter(has,b.meta)}<p class="dim small" style="margin-top:8px">${has>=b.meta?`Meta de ${money(b.meta)} cumplida.`:`Meta: ${money(b.meta)}. Te faltan ${money(b.meta-has)}.`}</p></div>`:''}
+    <div class="two"><button type="button" class="btn" style="background:#0a6fe0;color:#fff;font-weight:600" data-put="${id}">Guardar plata</button><button type="button" class="btn" data-take="${id}" ${has>0?'':'disabled'}>Sacar plata</button></div>
+    ${miss>0?`<button type="button" class="btn" data-put="${id}" data-a="${miss}">Guardar ${money(miss)} para llegar al ${b.pct}% del mes</button>`:''}
+    <div>${l.length?`<p class="lb">Movimientos</p><div class="card">${l.slice(0,20).map(i=>`<div class="hd" style="padding:12px 0;align-items:center"><span style="overflow-wrap:anywhere">${esc(i.n||(i.t==='apartar'?'Guardaste':'Sacaste'))}<span class="dim small" style="display:block">${dName(i.d)}</span></span><span style="white-space:nowrap" class="${i.t==='apartar'?'save':''}">${i.t==='apartar'?'+':'−'}${money(i.a)}</span></div>`).join('')}</div>`:'<p class="dim" style="text-align:center">Aún no has guardado plata aquí.</p>'}</div>`;
+  }
+  else if(k==='bucket'){
+    F.ini=docs.config.inicial.a;
+    h=head(F.b?'Editar bolsillo':'Nuevo bolsillo')+`<div><label for="n">Nombre</label><input class="field" id="n" maxlength="40" autocomplete="off" placeholder="Viaje, arriendo, emergencias…" value="${esc(F.n)}"></div>`+
+    (F.b?'':`<div><label for="a">¿Ya tienes plata guardada ahí? (opcional)</label><div class="money"><span>$</span><input id="a" inputmode="numeric" autocomplete="off" placeholder="0"><button type="button" data-zeros="a" aria-label="Agregar tres ceros">000</button></div></div>
+    <div id="inBox" hidden><div class="card"><label class="sw" for="inOn"><span>Ya está contada en mi saldo de Stash</span><input type="checkbox" role="switch" id="inOn" checked></label></div><p class="dim small" id="inTx" aria-live="polite" style="margin:10px 16px 0"></p></div>`)+
+    `<details ${F.p||F.mt?'open':''}><summary style="color:var(--blue);min-height:44px;display:flex;align-items:center;cursor:pointer">Porcentaje y meta (opcional)</summary>
+    <div style="margin-top:8px"><label for="p">Porcentaje de cada ingreso</label><div class="money"><input id="p" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(F.p??0)}"><span>%</span></div><div class="chips" style="margin-top:12px">${[0,5,10,15,20,30].map(v=>`<button type="button" class="pill" data-pc="${v}">${v}%</button>`).join('')}</div><p class="dim small" id="pTx" aria-live="polite" style="margin:12px 16px 0"></p></div>
+    <div style="margin-top:22px"><label for="mt">Meta</label><div class="money"><span>$</span><input id="mt" inputmode="numeric" autocomplete="off" placeholder="0" value="${F.mt?nf.format(F.mt):''}"></div></div></details>`+(F.b?'<button type="button" class="btn out" data-delb>Eliminar bolsillo</button>':'');
+  }
   $('f').innerHTML=h+'<p class="err" id="err" role="alert" hidden></p>';
   if(!$('dlg').open)$('dlg').showModal();
   $('dlg').scrollTop=0;
   if(k==='check')diff();
   if(k==='bucket')pctInfo();
-  if(!F.doc&&!(k==='bucket'&&F.b))($('a')||$('n')).focus();
+  if(!F.doc&&k!=='pocket'&&!(k==='bucket'&&F.b))(k==='bucket'?$('n'):$('a')||$('n')).focus();
+}
+function inInfo(){
+  if(!$('inBox'))return;
+  const a=digits($('a').value);$('inBox').hidden=!a;
+  $('inTx').textContent=$('inOn').checked?'Tu saldo total no cambia; solo se separa esta plata.':`Tu saldo total sube ${money(a)}. No se cuenta como ingreso.`;
 }
 const others=id=>buckets().reduce((s,b)=>s+(b.id===id?0:b.pct||0),0);
 function pctInfo(){
   const p=digits($('p').value),sum=p+others(F.b);
   document.querySelectorAll('[data-pc]').forEach(b=>{const on=+b.dataset.pc===p;b.classList.toggle('go',on);b.setAttribute('aria-pressed',on)});
-  $('pTx').textContent=sum>100?`Entre todos suman ${sum}%. El máximo es 100%.`:(p?`De un ingreso de $1.000.000, aquí irían ${money(p*1e4)}. `:'Sin porcentaje fijo: ahorras aquí cuando quieras. ')+`Entre todos apartas el ${sum}%.`;
+  $('pTx').textContent=sum>100?`Entre todos suman ${sum}%. El máximo es 100%.`:(p?`De un ingreso de $1.000.000, aquí irían ${money(p*1e4)}. `:'Sin porcentaje fijo: guardas aquí cuando quieras. ')+`Entre todos los bolsillos suman ${sum}%.`;
 }
 function savePart(e){
-  if(!F?.sb||!$('svOn'))return;
+  if(!F?.sv||!$('svOn'))return;
   if(e?.id==='sv')F.own=true;
   const a=digits($('a').value),b=buckets().find(b=>b.id===F.sb),on=$('svOn').checked;
   $('svBox').hidden=!on;
@@ -374,17 +400,21 @@ $('f').addEventListener('submit',e=>{
     if(d<min)return say(`Tu cuenta empezó el ${asDate(min).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}. Lo anterior ya está dentro de tu saldo inicial.`);
     const rest=all.filter(i=>i.id!==F.id);
     if(F.t==='apartar'&&a>total(rest,effect)-inBucket(rest))return say(`Solo tienes ${money(total(rest,effect)-inBucket(rest))} libres.`);
+    if(F.t==='apartar'&&!F.b)return say('Elige en cuál bolsillo la guardas.');
+    const was=F.doc&&all.find(i=>i.id===F.id);
+    if(F.t==='apartar'&&was&&inBucket(rest,was.b)+(was.b===F.b?a:0)<0)return say('De ese bolsillo ya sacaste plata. Primero corrige lo que sacaste.');
     if(F.t==='sacar'&&a>inBucket(rest,F.b))return say(`Ahí solo hay ${money(inBucket(rest,F.b))}.`);
     const o={t:F.t,a:F.t==='ajuste'&&F.a<0?-a:a,d,at:F.at||Date.now(),n:$('n').value.trim()};
     if(F.t==='ingreso'||F.t==='gasto')o.c=F.c||'Otros';
     if(F.b)o.b=F.b;
-    const sv=F.sb&&$('svOn')?.checked?digits($('sv').value):0,sid=F.id+'s',sb=F.sb;
-    if(F.sb&&$('svOn')?.checked&&!sv)return say('Escribe cuánto va para ahorros o apaga esa opción.');
-    if(sv>a)return say('No puedes apartar más que el ingreso.');
-    if(sv>a+freeNow(rest))return say(`Solo te quedarían ${money(Math.max(a+freeNow(rest),0))} libres para apartar.`);
+    const sv=F.sv&&$('svOn')?.checked?digits($('sv').value):0,sid=F.id+'s',sb=F.sb;
+    if(F.sv&&$('svOn')?.checked&&!sv)return say('Escribe cuánto va para el bolsillo o apaga esa opción.');
+    if(sv&&!sb)return say('Elige en cuál bolsillo la guardas.');
+    if(sv>a)return say('No puedes guardar más que el ingreso.');
+    if(sv>a+freeNow(rest))return say(`Solo te quedarían ${money(Math.max(a+freeNow(rest),0))} libres para guardar.`);
     const {doc,id,ck}=F;
     month=d.slice(0,7);
-    run(async()=>{await put(doc||docNow(),{items:{[id]:o,...(sv?{[sid]:{t:'apartar',a:sv,d,at:o.at+1,n:o.n,b:sb}}:{})}});if(ck)await put('config',{check:today()})},doc?'Cambios guardados':NAME[o.t]==='Apartar'?'Guardado en ahorros':sv?`Ingreso guardado, ${money(sv)} a ahorros`:o.t==='sacar'?'Sacado':NAME[o.t]+' guardado');
+    run(async()=>{await put(doc||docNow(),{items:{[id]:o,...(sv?{[sid]:{t:'apartar',a:sv,d,at:o.at+1,n:o.n,b:sb}}:{})}});if(ck)await put('config',{check:today()})},doc?'Cambios guardados':NAME[o.t]==='Apartar'?'Guardado en '+docs.config.buckets[o.b].name:sv?`Ingreso guardado, ${money(sv)} en ${docs.config.buckets[sb].name}`:o.t==='sacar'?'Sacado':NAME[o.t]+' guardado');
   }else if(F.k==='inicial')run(()=>put('config',{inicial:{a}}),'Saldo inicial cambiado');
   else if(F.k==='check'){
     if($('a').value==='')return say('Escribe cuánta plata tienes.');
@@ -393,8 +423,14 @@ $('f').addEventListener('submit',e=>{
   }else if(F.k==='bucket'){
     const n=$('n').value.trim(),p=digits($('p').value),id=F.b||F.id;
     if(!n)return say('Ponle un nombre.');
-    if(p+others(id)>100)return say('Entre todos los apartados no puedes pasar del 100%.');
-    run(()=>put('config',{buckets:{[id]:{name:n,pct:p,meta:digits($('mt').value),...(F.b?{}:{o:Date.now()})}}}),'Apartado guardado');
+    if(p+others(id)>100)return say('Entre todos los bolsillos no puedes pasar del 100%.');
+    if(buckets().some(b=>b.id!==id&&norm(b.name)===norm(n)))return say('Ya tienes un bolsillo con ese nombre.');
+    const add=a&&!$('inOn').checked,at=Date.now();
+    if(a&&!add&&a>freeNow())return say(`Solo tienes ${money(Math.max(freeNow(),0))} libres en Stash. Si esta plata no está contada, apaga la opción de arriba.`);
+    const patch={buckets:{[id]:{name:n,pct:p,meta:digits($('mt').value),...(F.b?{}:{o:at})}}};
+    if(add)patch.inicial={...docs.config.inicial,a:F.ini+a};
+    if(a)patch.items={[id+'b']:{t:'apartar',a,d:today(),at,n:'Lo que ya tenía',b:id}};
+    run(()=>put('config',patch),F.b?'Bolsillo guardado':'Bolsillo creado');
   }
 });
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -402,7 +438,7 @@ $('dlg').addEventListener('cancel',e=>{e.preventDefault();close()});
 /* ---- toques ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const x=b.dataset;
-  if(x.zeros){const i=$(x.zeros);if(digits(i.value)&&digits(i.value)<1e9)i.value=nf.format(digits(i.value)*1000);i.focus();if(F?.k==='check')diff();savePart(i);return}
+  if(x.zeros){const i=$(x.zeros);if(digits(i.value)&&digits(i.value)<1e9)i.value=nf.format(digits(i.value)*1000);i.focus();if(F?.k==='check')diff();savePart(i);inInfo();return}
   if(x.tab){tab=x.tab;if(location.hash==='#registro')location.hash='inicio';render();scrollTo(0,0)}
   else if(x.new)open({k:'mov',t:x.new});
   else if('check'in x)open({k:'check'});
@@ -411,6 +447,7 @@ document.addEventListener('click',e=>{
   else if(x.f){filter=x.f;renderList()}
   else if(x.edit){const i=items().find(i=>i.id===x.edit);if(i)open(i.t==='inicial'?{k:'inicial',a:i.a,doc:'config'}:{...i,k:'mov'})}
   else if(x.put)open({k:'mov',t:'apartar',b:x.put,a:+x.a||0});
+  else if(x.pocket)open({k:'pocket',b:x.pocket});
   else if(x.take)open({k:'mov',t:'sacar',b:x.take});
   else if('bucket'in x){const k=docs.config.buckets?.[x.bucket];open(k?{k:'bucket',b:x.bucket,n:k.name,p:k.pct||0,mt:k.meta||0}:{k:'bucket'})}
   else if('close'in x)close();
@@ -420,7 +457,7 @@ document.addEventListener('click',e=>{
   else if(x.found)open({k:'mov',t:+x.found<0?'gasto':'ingreso',a:Math.abs(+x.found),ck:1});
   else if(x.adj){const id=F.id,a=+x.adj;b.disabled=true;run(async()=>{await putItem(docNow(),id,{t:'ajuste',a,d:today(),at:Date.now(),n:''});await put('config',{check:today()})},'Cuenta ajustada').finally(()=>b.disabled=false)}
   else if('del'in x){const {doc,id}=F;run(()=>putItem(doc,id,{x:true}),'Eliminado',()=>putItem(doc,id,{x:false}))}
-  else if('delb'in x){const id=F.b;if(inBucket(items(),id))return say('Primero saca la plata que hay en este apartado.');run(()=>put('config',{buckets:{[id]:{x:true}}}),'Apartado eliminado',()=>put('config',{buckets:{[id]:{x:false}}}))}
+  else if('delb'in x){const id=F.b;if(inBucket(items(),id))return say('Primero saca la plata que hay en este bolsillo.');run(()=>put('config',{buckets:{[id]:{x:true}}}),'Bolsillo eliminado',()=>put('config',{buckets:{[id]:{x:false}}}))}
 });
 document.addEventListener('input',e=>{
   const i=e.target;
@@ -430,10 +467,11 @@ document.addEventListener('input',e=>{
     let p=i.value.length;for(let k=after;k>0&&p>0;)if(/\d/.test(i.value[--p]))k--;
     i.setSelectionRange(p,p);
     if(F?.k==='check')diff();
-    savePart(i);
+    savePart(i);inInfo();
   }
   if(i.id==='p')pctInfo();
   if(i.id==='svOn')savePart();
+  if(i.id==='inOn')inInfo();
   if(i.id==='q')renderList();
 });
 $('setup').addEventListener('submit',async e=>{
@@ -488,11 +526,13 @@ function show(d){
 }
 const store={doc:id=>{
   const save=async patch=>{
+    const {items:mv,...cp}=patch,both=id==='config'&&mv;if(both)patch=cp;
     const next=merge(docs[id]||{},patch),out={};
+    if(both)out.items=Object.keys(mv).map(k=>({...mv[k],id:k}));
     if(id==='config'){const {inicial,...rest}=next;out.config=rest;if(patch.inicial)out.inicial=inicial}
     else out.items=Object.keys(patch.items).map(k=>next.items[k].x?{id:k,x:true}:{...next.items[k],id:k});
     turn++;busy++;
-    try{await server('guardar',JSON.stringify(out));docs={...docs,[id]:merge(docs[id]||{},patch)}}finally{busy--}
+    try{await server('guardar',JSON.stringify(out));docs={...docs,[id]:merge(docs[id]||{},patch),...(both?{'m-hoja':merge(docs['m-hoja']||{},{items:mv})}:{})}}finally{busy--}
   };
   return{get:async()=>({exists:id in docs,metadata:{}}),set:save,update:save};
 }};
