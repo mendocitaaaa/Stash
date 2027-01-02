@@ -390,9 +390,19 @@ function renderFix(l){
 }
 /* ---- meta de ahorro del mes ---- */
 const redondo=n=>{if(n<1e3)return n;const e=10**(Math.floor(Math.log10(n))-1);return Math.floor(n/e)*e};
+/* lo guardado para un mes. Sacar resta, salvo lo que sale de plata que ya se tenia en ese bolsillo */
+function keptOf(all,m,g=gOf){
+  const old={},out={};let k=0;
+  for(const i of all){
+    if(i.t==='apartar'){const x=g(i);if(x===m)k+=i.a;else if(x==='no'&&natM(i)===m)old[i.b]=(old[i.b]||0)+i.a}
+    else if(i.t==='sacar'&&!i.id.endsWith('_r')&&g(i)===m)out[i.b]=(out[i.b]||0)+i.a;
+  }
+  for(const b in out)k-=Math.max(out[b]-(old[b]||0),0);
+  return Math.max(k,0);
+}
 function goalOf(all,m){
   const c=docs.config?.metas?.[m]||{},p=c.p??50,inc=ofType(all.filter(i=>i.d.startsWith(m)),'ingreso'),raw=inc*p/100,goal=c.a??redondo(Math.round(raw));
-  const kept=Math.max(inBucket(all.filter(i=>gOf(i)===m&&!i.id.endsWith('_r'))),0);
+  const kept=keptOf(all,m);
   /* la meta es aproximada: un mes terminado se da por cerrado con el 90% de ella */
   const ok=m<today().slice(0,7)&&c.a==null&&kept>=raw*.9;
   const left=c.fin||ok?0:Math.max(goal-kept,0),t=today();
@@ -416,7 +426,7 @@ function renderMeta(all,free,old,g){
   $('dec').innerHTML=[...old,g].filter(x=>x.ask).map(askCard).join('');
 }
 const planL=m=>items().filter(i=>i.t==='apartar'&&i.d>=m+'-01').slice(0,30);
-const planNow=()=>{const m=F.m;return Math.max(goalOf(items(),m).kept+total(planL(m),i=>(($('k'+i.id).checked?1:0)-(gOf(i)===m?1:0))*i.a),0)};
+const planNow=()=>{const m=F.m;return keptOf(items(),m,i=>{const e=$('k'+i.id),v=gOf(i);return!e?v:e.checked?m:v!==m?v:natM(i)===m?'no':natM(i)})};
 /* lo que se decidio ahorrar y sigue fuera de los bolsillos */
 const promised=(l,no)=>{const t=today().slice(0,7);return total([...pendSave(l),goalOf(l,t)],g=>g.set&&g.m!==no?g.left:0)};
 const planMax=()=>{const l=items();return Math.max(freeNow(l)-promised(l,F.m),0)};
